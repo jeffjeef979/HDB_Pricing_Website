@@ -1,0 +1,104 @@
+{
+  "recipe": "astryx-oklch-v2",
+  "modeStrategy": "light-and-dark",
+  "families": [
+    {
+      "id": "accent",
+      "name": "Accent",
+      "seed": "#2a6496",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 40,
+          "color": "#2a6496",
+          "policy": "exact"
+        }
+      ]
+    },
+    {
+      "id": "neutral",
+      "name": "Neutral",
+      "seed": "#5b6b7a",
+      "kind": "neutral",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 45,
+          "color": "#5b6b7a",
+          "policy": "exact"
+        },
+        {
+          "mode": "dark",
+          "stop": 45,
+          "color": "#5b6b7a",
+          "policy": "exact"
+        }
+      ]
+    },
+    {
+      "id": "success",
+      "name": "Success",
+      "seed": "#2e7d57",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 45,
+          "color": "#2e7d57",
+          "policy": "exact"
+        },
+        {
+          "mode": "dark",
+          "stop": 45,
+          "color": "#2e7d57",
+          "policy": "exact"
+        }
+      ]
+    },
+    {
+      "id": "warning",
+      "name": "Warning",
+      "seed": "#b7791f",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 55,
+          "color": "#b7791f",
+          "policy": "exact"
+        },
+        {
+          "mode": "dark",
+          "stop": 55,
+          "color": "#b7791f",
+          "policy": "exact"
+        }
+      ]
+    },
+    {
+      "id": "danger",
+      "name": "Danger",
+      "seed": "#b0472f",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 45,
+          "color": "#b0472f",
+          "policy": "exact"
+        }
+      ]
+    },
+    {
+      "id": "info",
+      "name": "Info",
+      "seed": "#2a6496",
+      "anchors": [
+        {
+          "mode": "light",
+          "stop": 40,
+          "color": "#2a6496",
+          "policy": "exact"
+        }
+      ]
+    }
+  ],
+  "vibrancy": 35
+}

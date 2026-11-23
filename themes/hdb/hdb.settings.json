@@ -1,0 +1,354 @@
+{
+  "name": "hdb",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "corners",
+      "value": "round",
+      "source": "dial"
+    },
+    {
+      "thing": "spacing",
+      "value": "roomy",
+      "source": "dial"
+    },
+    {
+      "thing": "headings",
+      "value": "tight",
+      "source": "dial",
+      "axis": "tracking"
+    },
+    {
+      "thing": "warning",
+      "value": "#B7791F",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#000000",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "color",
+      "value": "var(--color-text-accent)",
+      "source": "property",
+      "on": "top-nav-item",
+      "state": "selected"
+    },
+    {
+      "thing": "background-color",
+      "value": "var(--color-accent-muted)",
+      "source": "property",
+      "on": "top-nav-item",
+      "state": "selected"
+    },
+    {
+      "thing": "vibrancy",
+      "value": "35",
+      "source": "dial"
+    },
+    {
+      "thing": "transform",
+      "value": "scale(0.96)",
+      "source": "property",
+      "on": "button",
+      "state": "active"
+    },
+    {
+      "thing": "transition-property",
+      "value": "transform, background-color, color, box-shadow",
+      "source": "property",
+      "on": "button"
+    },
+    {
+      "thing": "transition-duration",
+      "value": "220ms",
+      "source": "property",
+      "on": "button"
+    },
+    {
+      "thing": "transition-timing-function",
+      "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "source": "property",
+      "on": "button"
+    },
+    {
+      "thing": "transform",
+      "value": "scale(0.96)",
+      "source": "property",
+      "on": "top-nav-item",
+      "state": "active"
+    },
+    {
+      "thing": "transition-property",
+      "value": "transform, background-color, color",
+      "source": "property",
+      "on": "top-nav-item"
+    },
+    {
+      "thing": "transition-duration",
+      "value": "220ms",
+      "source": "property",
+      "on": "top-nav-item"
+    },
+    {
+      "thing": "transition-timing-function",
+      "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "source": "property",
+      "on": "top-nav-item"
+    },
+    {
+      "thing": "transform",
+      "value": "scale(0.96)",
+      "source": "property",
+      "on": "segmented-control-item",
+      "state": "active"
+    },
+    {
+      "thing": "transition-property",
+      "value": "transform, background-color, color",
+      "source": "property",
+      "on": "segmented-control-item"
+    },
+    {
+      "thing": "transition-duration",
+      "value": "220ms",
+      "source": "property",
+      "on": "segmented-control-item"
+    },
+    {
+      "thing": "transition-timing-function",
+      "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "source": "property",
+      "on": "segmented-control-item"
+    },
+    {
+      "thing": "text-size",
+      "value": "larger",
+      "source": "dial"
+    },
+    {
+      "thing": "danger",
+      "value": "#B0472F",
+      "source": "dial"
+    },
+    {
+      "thing": "background-color",
+      "value": "var(--color-accent-muted)",
+      "source": "property",
+      "on": "side-nav-item",
+      "state": "selected"
+    },
+    {
+      "thing": "color",
+      "value": "var(--color-text-accent)",
+      "source": "property",
+      "on": "side-nav-item",
+      "state": "selected"
+    },
+    {
+      "thing": "background-color",
+      "value": "#EAF3FB",
+      "source": "property",
+      "on": "card",
+      "when": "variant:blue",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#FBF1E9",
+      "source": "property",
+      "on": "card",
+      "when": "variant:orange",
+      "mode": "light"
+    },
+    {
+      "thing": "accent",
+      "value": "#2A6496",
+      "source": "dial"
+    },
+    {
+      "thing": "info",
+      "value": "#2A6496",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#5B6B7A",
+      "source": "dial"
+    },
+    {
+      "thing": "success",
+      "value": "#2E7D57",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-text-primary",
+      "value": "#1C2B3A",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "border",
+      "value": "1px solid light-dark(#dce3ea, var(--color-border))",
+      "source": "property",
+      "on": "card"
+    },
+    {
+      "thing": "headings",
+      "value": "semibold",
+      "source": "dial",
+      "axis": "weight"
+    },
+    {
+      "thing": "font",
+      "value": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
+      "source": "dial"
+    },
+    {
+      "thing": "background-color",
+      "value": "#EEF1F4",
+      "source": "property",
+      "on": "card",
+      "when": "variant:green",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "rgba(255,255,255,0.62)",
+      "source": "property",
+      "on": "top-nav",
+      "mode": "light"
+    },
+    {
+      "thing": "backdrop-filter",
+      "value": "saturate(180%) blur(20px)",
+      "source": "property",
+      "on": "top-nav"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 -1px 0 rgba(255,255,255,0.6), 0 1px 0 rgba(28,43,58,0.06), 0 8px 24px -12px rgba(28,43,58,0.12)",
+      "source": "property",
+      "on": "top-nav"
+    },
+    {
+      "thing": "backdrop-filter",
+      "value": "saturate(180%) blur(16px)",
+      "source": "property",
+      "on": "segmented-control"
+    },
+    {
+      "thing": "background-color",
+      "value": "rgba(255,255,255,0.55)",
+      "source": "property",
+      "on": "segmented-control",
+      "mode": "light"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 1px 1px rgba(255,255,255,0.9), inset 0 -1px 1px rgba(28,43,58,0.06), 0 1px 2px rgba(28,43,58,0.06)",
+      "source": "property",
+      "on": "segmented-control"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "0 1px 0 rgba(255,255,255,0.9) inset, 0 1px 2px rgba(28,43,58,0.10), 0 4px 10px -4px rgba(28,43,58,0.14)",
+      "source": "property",
+      "on": "segmented-control-item",
+      "state": "selected"
+    },
+    {
+      "thing": "background-color",
+      "value": "rgba(28,28,30,0.6)",
+      "source": "property",
+      "on": "top-nav",
+      "mode": "dark"
+    },
+    {
+      "thing": "background-image",
+      "value": "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 55%)",
+      "source": "property",
+      "on": "button",
+      "when": "variant:primary"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.12), 0 1px 2px rgba(28,43,58,0.18), 0 6px 14px -6px rgba(42,100,150,0.55)",
+      "source": "property",
+      "on": "button",
+      "when": "variant:primary"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 1px rgba(28,43,58,0.2), 0 2px 6px -3px rgba(42,100,150,0.5)",
+      "source": "property",
+      "on": "button",
+      "when": "variant:primary",
+      "state": "active"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(28,43,58,0.08), 0 4px 10px -6px rgba(28,43,58,0.16)",
+      "source": "property",
+      "on": "button",
+      "when": "variant:secondary"
+    },
+    {
+      "thing": "transform",
+      "value": "translateY(-1px)",
+      "source": "property",
+      "on": "button",
+      "state": "hover"
+    },
+    {
+      "thing": "transform",
+      "value": "scale(0.96)",
+      "source": "property",
+      "on": "side-nav-item",
+      "state": "active"
+    },
+    {
+      "thing": "transition-property",
+      "value": "transform, background-color, color",
+      "source": "property",
+      "on": "side-nav-item"
+    },
+    {
+      "thing": "transition-duration",
+      "value": "220ms",
+      "source": "property",
+      "on": "side-nav-item"
+    },
+    {
+      "thing": "transition-timing-function",
+      "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "source": "property",
+      "on": "side-nav-item"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 1px 0 rgba(255,255,255,0.8), 0 1px 2px rgba(28,43,58,0.04), 0 12px 32px -16px rgba(28,43,58,0.14)",
+      "source": "property",
+      "on": "card"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#FBF8F5",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#F4EEE8",
+      "source": "property",
+      "on": "card",
+      "when": "variant:muted",
+      "mode": "light"
+    }
+  ],
+  "lifted": [],
+  "palette": "0622e0191919b20886488d7096380376193f12f6f6834d96ed5875e501f928a3"
+}

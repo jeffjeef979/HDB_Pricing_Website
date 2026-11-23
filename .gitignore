@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+*.log
+backup-*/
+HDB_Pricing_Website_golden_version_1/
+_to_delete/
+.impeccable/
+.DS_Store
+Thumbs.db
+ChatGPT Image*.png
