@@ -1,5 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
-import {useApi, type Meta} from './api';
+import {useApi, titleCase, type Meta} from './api';
 import {useAuth} from './auth';
 
 export type Route =
@@ -52,7 +52,24 @@ type Ctx = {
 
 const AppContext = createContext<Ctx | null>(null);
 
+/** Clean (non-hash) URLs that search engines index: /terms, /privacy, /town/<slug>. */
+function routeFromPath(): Route | null {
+  const p = window.location.pathname.replace(/\/+$/, '');
+  return p === '/terms' ? 'terms' : p === '/privacy' ? 'privacy' : null;
+}
+export const townSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const ROUTE_TITLE: Record<Route, string> = {
+  overview: 'HDB Resale Prices Singapore', trends: 'Market Trends', transactions: 'Transactions', explore: 'Explore Prices',
+  compare: 'Compare Towns', saved: 'Saved Homes', settings: 'Settings', lease: 'Lease & Value', guide: 'Flat Guide',
+  login: 'Sign in', signup: 'Create a free account', forgot: 'Reset password', terms: 'Terms of Use', privacy: 'Privacy Policy',
+};
+
 function parseHash(): {route: Route; blockId: number | null; next: string | null} {
+  if (!window.location.hash.replace(/^#\/?/, '')) {
+    const r = routeFromPath();
+    if (r) return {route: r, blockId: null, next: null};
+  }
   const [path, query = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
   const [r = '', id] = path.split('/');
   const route = (ALL as string[]).includes(r) ? (r as Route) : 'overview';
@@ -114,6 +131,19 @@ export function AppProvider({children}: {children: ReactNode}) {
       setSaved([]);
     }
   }, [savedKey]);
+
+  // /town/<slug> pages (linked from search results) open on that town.
+  useEffect(() => {
+    const m = /^\/town\/([a-z0-9-]+)\/?$/.exec(window.location.pathname);
+    const name = m && meta?.towns.find(t => townSlug(t) === m[1]);
+    if (name) setTownState(name);
+  }, [meta]);
+
+  // Page title for the browser tab, history and bookmarks.
+  useEffect(() => {
+    const base = loc.route === 'overview' && town ? `${titleCase(town)} HDB Resale Prices` : ROUTE_TITLE[loc.route];
+    document.title = `${base} | HDB Price Insights`;
+  }, [loc.route, town]);
 
   // Drop saved picks the data no longer has.
   useEffect(() => {

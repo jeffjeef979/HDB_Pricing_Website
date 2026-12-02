@@ -14,6 +14,8 @@ import {loadStore, Store, buildDemoStore, monthIndex} from './store.js';
 import {refreshData} from './pipeline.js';
 import * as A from './analytics.js';
 import {authRouter, currentUser} from './auth.js';
+import {guard, apiOnlyFromOurPages, dailyQuota, noteRateLimitHit} from './protect.js';
+import {robotsTxt, sitemapXml, renderPage} from './seo.js';
 
 let store = null;
 let lastCheck = {at: null, result: null, error: null};
@@ -90,6 +92,10 @@ function oneOf(q, name, allowed, fallback) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
+// Health check for uptime monitors (before the bot filter, returns no data).
+app.get('/healthz', (req, res) => res.type('text/plain').send(store ? 'ok' : 'loading'));
+// Bans, trap URLs and scraper user agents (server/protect.js).
+app.use(guard);
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
@@ -112,10 +118,28 @@ app.use(helmet({
   // blocked"). Helmet's default is no-referrer, so send just our origin.
   referrerPolicy: {policy: 'strict-origin-when-cross-origin'},
 }));
+app.use((req, res, next) => {
+  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+  next();
+});
 app.use(compression());
 
+/** Rate limiter that also counts strikes towards a temporary IP ban. */
+const limiter = (opts) => rateLimit({
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  ...opts,
+  handler: (req, res, next, options) => {
+    noteRateLimitHit(req.ip);
+    res.status(options.statusCode).json({error: 'Too many requests. Slow down and try again in a minute.'});
+  },
+});
+
 const api = express.Router();
-api.use(rateLimit({windowMs: 60_000, limit: config.rateLimitPerMinute, standardHeaders: 'draft-8', legacyHeaders: false}));
+// Only this site's own pages may call the data API: no CORS, same-origin
+// fetches with our header only (server/protect.js).
+api.use(apiOnlyFromOurPages);
+api.use(limiter({windowMs: 60_000, limit: config.rateLimitPerMinute}));
 api.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).json({error: 'Method not allowed'});
   if (!store) return res.status(503).json({error: 'Data is loading, try again shortly'});
@@ -126,11 +150,9 @@ api.use((req, res, next) => {
 // a town's summary, and the headline numbers. Everything else needs a free
 // account. Visitors also get a lower rate limit.
 const PUBLIC_PATHS = new Set(['/meta', '/map', '/town', '/dashboard', '/towns']);
-const visitorLimit = rateLimit({
+const visitorLimit = limiter({
   windowMs: 60_000,
   limit: Math.max(20, Math.round(config.rateLimitPerMinute / 2)),
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
   skip: req => Boolean(req.user),
 });
 api.use((req, res, next) => {
@@ -139,6 +161,8 @@ api.use((req, res, next) => {
   next();
 });
 api.use(visitorLimit);
+// Daily caps per account (per IP for visitors), tighter on row-level data.
+api.use(dailyQuota);
 
 /**
  * Wraps a handler with validation errors -> 400 and a per-URL cache.
@@ -197,7 +221,8 @@ route('/town', q => {
 route('/transactions', q => A.transactions(store, {
   town: townParam(q), ft: ftParam(q), from: monthParam(q, 'from'), to: monthParam(q, 'to'),
   sort: oneOf(q, 'sort', A.TRANSACTION_SORTS, 'month'), dir: oneOf(q, 'dir', ['asc', 'desc'], 'desc'),
-  page: intParam(q, 'page', 1, 100000, 1), pageSize: intParam(q, 'pageSize', 5, 50, 10),
+  page: intParam(q, 'page', 1, 1000, 1), pageSize: intParam(q, 'pageSize', 5, 50, 10),
+  maxRows: config.maxBrowsableRows,
 }));
 route('/blocks/search', q => {
   const text = typeof q.q === 'string' ? q.q.trim() : '';
@@ -223,10 +248,28 @@ api.use((req, res) => res.status(404).json({error: 'Not found'}));
 app.use('/api/auth', authRouter);
 app.use('/api', api);
 
-// Static front end (after `npm run build`).
+// Search engines: robots.txt and sitemap.xml are built from PUBLIC_URL and
+// the current data (server/seo.js).
+app.get('/robots.txt', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('text/plain').send(robotsTxt(req));
+});
+app.get('/sitemap.xml', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('application/xml').send(sitemapXml(req, store));
+});
+
+// Static front end (after `npm run build`). Every page gets its own title,
+// description, canonical link, Open Graph tags and structured data; unknown
+// paths get a real 404 so search engines don't index junk URLs.
 if (fs.existsSync(config.distDir)) {
+  app.use('/assets', express.static(path.join(config.distDir, 'assets'), {maxAge: '1y', immutable: true, fallthrough: false}));
   app.use(express.static(config.distDir, {index: false, maxAge: '1h'}));
-  app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(config.distDir, 'index.html')));
+  app.get(/^(?!\/api\/).*/, (req, res) => {
+    const {status, html} = renderPage(req, store);
+    res.set('Cache-Control', 'public, max-age=300');
+    res.status(status).type('html').send(html);
+  });
 }
 
 async function main() {

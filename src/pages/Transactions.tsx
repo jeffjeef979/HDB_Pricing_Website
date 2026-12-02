@@ -81,6 +81,7 @@ export function TransactionsTable({pageSize: initialSize = 10, isCompactCard = f
       <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
         <Text type="supporting" color="secondary">
           {num((data.page - 1) * data.pageSize + 1)}–{num(Math.min(data.total, data.page * data.pageSize))} of {latest ? `the latest ${num(data.total)}` : num(data.total)} sales
+          {data.isCapped && !latest ? ` · showing the first ${num(data.browsable ?? 0)}. Pick a town, flat type or shorter period to see the rest.` : ''}
         </Text>
         <HStack gap={3} vAlign="center" wrap="wrap">
           {!isCompactCard && (

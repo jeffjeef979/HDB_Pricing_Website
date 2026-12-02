@@ -96,7 +96,7 @@ function Footer() {
         Estimates, forecasts and insights on this site come from simple models of the data shown, not valuations or financial advice. Planning area boundaries: URA Master Plan 2014, data.gov.sg, under the Singapore Open Data Licence.
       </Text>
       <Text type="supporting" color="secondary">
-        <Link href="#/terms" type="supporting">Terms of Use</Link> · <Link href="#/privacy" type="supporting">Privacy Policy</Link>
+        <Link href="/terms" type="supporting">Terms of Use</Link> · <Link href="/privacy" type="supporting">Privacy Policy</Link>
       </Text>
     </VStack>
   );

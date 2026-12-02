@@ -75,6 +75,35 @@ Replace the `OWNER` placeholders with your name or business and a contact
 email. **They are a starting point, not legal advice: have a Singapore lawyer
 review them before the site is public.**
 
+## Search engines (SEO)
+
+Set `PUBLIC_URL` to the real address (e.g. `https://hdbinsights.sg`) before going live: every link below is built from it.
+
+- **Indexable pages**: `/` (home), `/town/<town>` for each of the 26 towns (e.g. `/town/ang-mo-kio`), `/terms`, `/privacy`. Pages behind sign-in use `#/` addresses, which search engines ignore.
+- **Per-page tags** (`server/seo.js`): the server writes each page's `<title>`, description, canonical link, Open Graph and Twitter tags, and JSON-LD structured data (`WebSite`, `Dataset`, `BreadcrumbList`) into `index.html`. Each page also gets a short plain-HTML summary ("The median resale flat in Ang Mo Kio sold for ...") and links to every town, which React replaces when it starts.
+- **`/sitemap.xml`** lists those pages with today's data date. **`/robots.txt`** lets search engines in, keeps them out of `/api/` (except the free-preview calls the home page needs to render), and asks AI-training and SEO-data crawlers to stay out.
+- **Link previews**: `public/og-image.png` (1200x630) shows on WhatsApp, Telegram, Facebook, X and LinkedIn.
+- The browser tab title follows the page you're on.
+- After launch, add the site in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) and submit `<PUBLIC_URL>/sitemap.xml`.
+
+The Vite dev server (`npm run dev`) shows the default tags only; run `npm run build && npm start` to see the real ones.
+
+## Protection against scraping
+
+The data itself is public on data.gov.sg, so nobody can be stopped from getting it there, and anything a browser can show can in the end be copied by a determined person. What the site does is make **bulk copying of this site** slow, noisy and not worth the effort, without getting in the way of real visitors or Google/Bing. `server/protect.js` holds the rules; limits are set in `.env`.
+
+- **Most data needs an account** (unchanged): visitors get the free preview only.
+- **No bulk endpoints**: there is no export, CSV or "all data" route. The transactions table pages through at most 1,000 matching sales (`MAX_BROWSABLE_ROWS`); narrower filters reach the rest.
+- **Daily quotas**: 3,000 API calls per account, 400 of them for calls that return individual sales (`DAILY_ROW_REQUESTS_PER_ACCOUNT`), and 2,000 per visitor IP. They reset at 8am Singapore time.
+- **Rate limits** per IP per minute (unchanged), and an IP that keeps hitting them (`STRIKES_BEFORE_BAN` times in an hour) is banned for `BAN_HOURS`.
+- **Scraper blocking**: requests from tools like curl, wget, Python, Scrapy, headless Chrome, Puppeteer, Playwright, Selenium, AI crawlers (GPTBot, CCBot, ClaudeBot, Bytespider ...) and SEO-data crawlers are refused. Google, Bing, DuckDuckGo, Apple and link-preview bots are allowed.
+- **Trap URLs**: requests for things like `/api/export`, `/api/dump`, `/wp-login.php` or `/.env` ban the IP for 24 hours.
+- **API only for this site**: `/api/*` answers only same-origin requests from the site's own JavaScript (it checks `Sec-Fetch-Site`, `Origin` and an `X-Requested-With: HDBInsights` header). No CORS headers are sent, so other websites can't read the data, and opening an API link in a tab returns 403.
+- **Security headers** (helmet): Content-Security-Policy, HSTS, X-Frame-Options, Cross-Origin-Opener/Resource-Policy, Referrer-Policy, plus a Permissions-Policy. API responses carry `X-Robots-Tag: noindex`.
+- `/healthz` answers `ok` for uptime monitors without returning data.
+
+If you run behind Cloudflare, nginx or a host's load balancer, set `TRUST_PROXY=true`, or every visitor looks like the same IP. Cloudflare's free plan adds **Bot Fight Mode** and its own rate limiting in front of all this, which is the next step up if you see heavy scraping. Bans and quotas are kept in memory, so a restart clears them.
+
 ## Pages
 
 | Page | What it shows |
