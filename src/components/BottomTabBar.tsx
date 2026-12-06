@@ -4,28 +4,28 @@
 import * as stylex from '@stylexjs/stylex';
 import type {ComponentType, SVGProps} from 'react';
 import {
-  Squares2X2Icon as HomeOutline,
-  MagnifyingGlassIcon as BlockOutline,
-  ScaleIcon as LeaseOutline,
-  BookmarkIcon as GuideOutline,
-  Cog6ToothIcon as InsightsOutline,
+  ChartBarIcon as PricesOutline,
+  ScaleIcon as CompareOutline,
+  BookmarkIcon as SavedOutline,
+  ClockIcon as LeaseOutline,
+  BookOpenIcon as GuideOutline,
 } from '@heroicons/react/24/outline';
 import {
-  Squares2X2Icon as HomeSolid,
-  MagnifyingGlassIcon as BlockSolid,
-  ScaleIcon as LeaseSolid,
-  BookmarkIcon as GuideSolid,
-  Cog6ToothIcon as InsightsSolid,
+  ChartBarIcon as PricesSolid,
+  ScaleIcon as CompareSolid,
+  BookmarkIcon as SavedSolid,
+  ClockIcon as LeaseSolid,
+  BookOpenIcon as GuideSolid,
 } from '@heroicons/react/24/solid';
-import {useApp, type Route} from '../state';
+import {useApp, isPriceRoute, type Route} from '../state';
 
 type IconT = ComponentType<SVGProps<SVGSVGElement>>;
 const TABS: {id: Route; label: string; outline: IconT; solid: IconT}[] = [
-  {id: 'overview', label: 'Overview', outline: HomeOutline, solid: HomeSolid},
-  {id: 'explore', label: 'Explore', outline: BlockOutline, solid: BlockSolid},
-  {id: 'compare', label: 'Compare', outline: LeaseOutline, solid: LeaseSolid},
-  {id: 'saved', label: 'Saved', outline: GuideOutline, solid: GuideSolid},
-  {id: 'settings', label: 'Settings', outline: InsightsOutline, solid: InsightsSolid},
+  {id: 'overview', label: 'Prices', outline: PricesOutline, solid: PricesSolid},
+  {id: 'compare', label: 'Compare', outline: CompareOutline, solid: CompareSolid},
+  {id: 'saved', label: 'Saved', outline: SavedOutline, solid: SavedSolid},
+  {id: 'lease', label: 'Lease', outline: LeaseOutline, solid: LeaseSolid},
+  {id: 'guide', label: 'Guide', outline: GuideOutline, solid: GuideSolid},
 ];
 
 const PHONE = '@media (max-width: 767px)';
@@ -89,7 +89,7 @@ export function BottomTabBar() {
   return (
     <nav aria-label="Main navigation" {...stylex.props(styles.bar)}>
       {TABS.map(t => {
-        const isSel = t.id === route || (t.id === 'overview' && (route === 'trends' || route === 'transactions'));
+        const isSel = t.id === route || (t.id === 'overview' && isPriceRoute(route));
         const Icon = isSel ? t.solid : t.outline;
         return (
           <a key={t.id} href={`#/${t.id}`} aria-current={isSel ? 'page' : undefined} {...stylex.props(styles.tab, isSel && styles.selected)}>

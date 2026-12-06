@@ -23,12 +23,12 @@ export default function SavedPage() {
   ];
   return (
     <VStack gap={6}>
-      <PageHeader title="Saved Homes" description="Blocks you starred in Explore Prices. Open one to see every sale there." />
+      <PageHeader title="Saved Homes" description="Blocks you starred in Block search. Open one to see every sale there." />
       <Panel>
         {saved.length === 0 ? (
           <EmptyState
             title="No saved homes yet"
-            hint="Open any block in Explore Prices and press Save home."
+            hint="Open any block in Prices, Block search and press Save home."
             action={<HStack><Button label="Explore prices" variant="primary" onClick={() => (window.location.hash = '#/explore')} /></HStack>}
           />
         ) : (

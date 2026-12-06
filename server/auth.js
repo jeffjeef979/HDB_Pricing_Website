@@ -4,7 +4,7 @@
 //   POST /api/auth/login      {email, password, remember}
 //   POST /api/auth/logout
 //   GET  /api/auth/me         the signed-in person, or {user: null}
-//   POST /api/auth/me         {name}  change the display name
+//   POST /api/auth/me         {name?, avatar?}  change the display name or picture
 //   POST /api/auth/delete     {confirm: "DELETE"}  remove the account
 //   POST /api/auth/forgot     {email}
 //   GET  /api/auth/providers  which of Google / Facebook are set up
@@ -15,6 +15,7 @@
 // hashed with scrypt and a per-user salt; the plain password is never stored
 // or logged. Sessions are random tokens kept in an HttpOnly cookie; only a
 // SHA-256 of each token is stored on disk.
+import {AVATAR_IDS} from '../shared/avatars.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -161,6 +162,7 @@ export function requireUser(req, res, next) {
 const publicUser = u => ({
   email: u.email,
   name: u.name,
+  avatar: u.avatar ?? null,
   provider: u.lastProvider || 'email',
   hasPassword: Boolean(u.passwordHash),
   termsVersion: u.termsVersion,
@@ -308,9 +310,17 @@ authRouter.post('/logout', (req, res) => {
 authRouter.post('/me', wrap(async (req, res) => {
   const u = currentUser(req);
   if (!u) throw new HttpError(401, 'Sign in again.');
-  const name = cleanName(req.body?.name);
-  if (!name) throw new HttpError(400, 'Enter your name.');
-  u.name = name;
+  const body = req.body ?? {};
+  if (body.name !== undefined) {
+    const name = cleanName(body.name);
+    if (!name) throw new HttpError(400, 'Enter your name.');
+    u.name = name;
+  }
+  if (body.avatar !== undefined) {
+    // Only one of our own pictures, or null to go back to initials.
+    if (body.avatar !== null && !AVATAR_IDS.includes(body.avatar)) throw new HttpError(400, 'Pick one of the pictures shown.');
+    u.avatar = body.avatar;
+  }
   await saveUsers();
   res.json({user: publicUser(u)});
 }));

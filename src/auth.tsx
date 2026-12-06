@@ -10,7 +10,7 @@ import {createContext, useCallback, useContext, useEffect, useMemo, useState, ty
 
 export type Provider = 'email' | 'google' | 'facebook';
 export const PROVIDER_LABEL: Record<Provider, string> = {email: 'email', google: 'Google', facebook: 'Facebook'};
-export type User = {email: string; name: string; provider: Provider; hasPassword: boolean; termsVersion: string | null; createdAt: string};
+export type User = {email: string; name: string; avatar: string | null; provider: Provider; hasPassword: boolean; termsVersion: string | null; createdAt: string};
 export type Providers = {google: boolean; facebook: boolean};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -56,6 +56,8 @@ type AuthCtx = {
   /** Leaves the site for Google / Facebook, which send people back signed in. */
   signInWith: (provider: Exclude<Provider, 'email'>, opts: {acceptTerms: boolean; remember: boolean; next: string}) => void;
   updateName: (name: string) => Promise<void>;
+  /** A picture id from shared/avatars.js, or null for initials. */
+  updateAvatar: (avatar: string | null) => Promise<void>;
   acceptTerms: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -114,6 +116,10 @@ export function AuthProvider({children}: {children: ReactNode}) {
     },
     updateName: async name => {
       const d = await post<{user: User}>('me', {name});
+      setUser(d.user);
+    },
+    updateAvatar: async avatar => {
+      const d = await post<{user: User}>('me', {avatar});
       setUser(d.user);
     },
     acceptTerms: async () => {

@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import {LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend} from 'recharts';
 import {VStack, HStack} from '@astryxdesign/core/Layout';
 import {Grid} from '@astryxdesign/core/Grid';
@@ -8,7 +8,7 @@ import {Table, pixel, proportional} from '@astryxdesign/core/Table';
 import type {TableColumn} from '@astryxdesign/core/Table';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Link} from '@astryxdesign/core/Link';
-import {TextInput} from '@astryxdesign/core/TextInput';
+import {Typeahead, createStaticSource} from '@astryxdesign/core/Typeahead';
 import {MultiSelector} from '@astryxdesign/core/MultiSelector';
 import {useApp} from '../state';
 import {apiUrl, useApi, sgd, num, pct, monthName, titleCase, type TownRow, type TrendPoint, type Dashboard} from '../api';
@@ -20,12 +20,17 @@ type RankRow = TownRow & {rank: number} & Record<string, unknown>;
 function Ranking() {
   const {town, flatType, setTown} = useApp();
   const towns = useApi<TownRow[]>(apiUrl('towns', {flatType}));
-  const [townQuery, setTownQuery] = useState('');
+  const [found, setFound] = useState<{id: string; label: string} | null>(null);
   const isCompact = useIsCompact();
   const ranking = (towns.data ?? []).filter(r => r.medianPsm != null).map((r, i) => ({...r, rank: i + 1})) as RankRow[];
-  const q = townQuery.trim().toUpperCase();
-  const shownRanking = q
-    ? ranking.filter(r => r.town.includes(q))
+  // Same pick-from-a-list search as the town picker at the top of the page.
+  const source = useMemo(
+    () => createStaticSource(ranking.map(r => ({id: r.town, label: titleCase(r.town), description: `#${r.rank} of ${ranking.length}`}))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [towns.data],
+  );
+  const shownRanking = found
+    ? ranking.filter(r => r.town === found.id)
     : [...ranking.slice(0, 5), ...ranking.filter(r => r.rank > 5 && r.town === town)];
   const maxPsm = Math.max(1, ...ranking.map(r => r.medianPsm ?? 0));
   const rankCols: TableColumn<RankRow>[] = [
@@ -49,9 +54,21 @@ function Ranking() {
     <Panel><VStack gap={3}>
       <SectionTitle title="Town ranking" topic="psm" />
       <Text color="secondary">
-        {q ? `Towns matching \u201c${townQuery.trim()}\u201d` : 'Top 5 towns'} by median price per m², {flatType ? titleCase(flatType) : 'all flat types'}, last 12 months. Click a town to make it your town.
+        {found ? `Where ${found.label} ranks` : 'Top 5 towns'} by median price per m², {flatType ? titleCase(flatType) : 'all flat types'}, last 12 months. Click a town to make it your town.
       </Text>
-      <TextInput type="search" label="Find a town" isLabelHidden placeholder="Search all towns, e.g. Tampines" value={townQuery} onChange={v => setTownQuery(v.slice(0, 40))} startIcon="search" hasClear width="100%" />
+      <Typeahead
+        label="Find a town"
+        isLabelHidden
+        placeholder="Search all towns, e.g. Tampines"
+        searchSource={source}
+        value={found}
+        onChange={setFound}
+        hasEntriesOnFocus
+        hasClear
+        debounceMs={0}
+        startIcon="search"
+        emptySearchText="No town matches that."
+      />
       {towns.error ? <ErrorNote message={towns.error} /> : !towns.data ? <CardSkeleton lines={5} /> : (
         <Table<RankRow>
           data={shownRanking}

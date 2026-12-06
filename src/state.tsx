@@ -11,12 +11,14 @@ export const PUBLIC_ROUTES: Route[] = ['login', 'signup', 'forgot'];
 export const LEGAL_ROUTES: Route[] = ['terms', 'privacy'];
 const ALL: Route[] = ['overview', 'trends', 'transactions', 'explore', 'compare', 'saved', 'settings', 'lease', 'guide', 'login', 'signup', 'forgot', 'terms', 'privacy'];
 
-/** Top tabs on the dashboard. */
-export const DASH_TABS: {id: Route; label: string}[] = [
-  {id: 'overview', label: 'Overview'},
-  {id: 'trends', label: 'Market Trends'},
-  {id: 'transactions', label: 'Transactions'},
+/** The Prices section: one place for every price view, shown as sub-tabs. */
+export const PRICE_TABS: {id: Route; label: string; short: string}[] = [
+  {id: 'overview', label: 'Overview', short: 'Overview'},
+  {id: 'trends', label: 'Trends', short: 'Trends'},
+  {id: 'transactions', label: 'Transactions', short: 'Sales'},
+  {id: 'explore', label: 'Block search', short: 'Blocks'},
 ];
+export const isPriceRoute = (r: Route) => PRICE_TABS.some(t => t.id === r);
 
 export type RangeId = '12m' | '3y' | '5y' | 'all';
 export const RANGES: {id: RangeId; label: string; short: string; months: number | null}[] = [
@@ -60,8 +62,8 @@ function routeFromPath(): Route | null {
 export const townSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const ROUTE_TITLE: Record<Route, string> = {
-  overview: 'HDB Resale Prices Singapore', trends: 'Market Trends', transactions: 'Transactions', explore: 'Explore Prices',
-  compare: 'Compare Towns', saved: 'Saved Homes', settings: 'Settings', lease: 'Lease & Value', guide: 'Flat Guide',
+  overview: 'HDB Resale Prices Singapore', trends: 'Price Trends', transactions: 'Transactions', explore: 'Block Search',
+  compare: 'Compare Towns', saved: 'Saved Homes', settings: 'Your Profile', lease: 'Lease & Value', guide: 'Flat Guide',
   login: 'Sign in', signup: 'Create a free account', forgot: 'Reset password', terms: 'Terms of Use', privacy: 'Privacy Policy',
 };
 
