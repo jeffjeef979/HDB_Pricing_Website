@@ -34,10 +34,18 @@ async function reload() {
 async function checkForUpdates() {
   lastCheck.at = new Date().toISOString();
   try {
-    const result = await refreshData({log: m => console.log(`[refresh] ${m}`)});
+    // Pass the in-memory version so the data file isn't loaded a second time,
+    // and swap in the new data directly (no re-read), to stay within 512 MB.
+    const result = await refreshData({
+      log: m => console.log(`[refresh] ${m}`),
+      currentMeta: store && !store.meta?.isDemo ? {...store.meta, rows: store.n} : null,
+    });
     lastCheck.result = result.reason;
     lastCheck.error = null;
-    if (result.updated) await reload();
+    if (result.updated && result.json) {
+      store = new Store(result.json);
+      cache.clear();
+    }
   } catch (e) {
     lastCheck.error = 'Could not reach data.gov.sg';
     console.warn(`[refresh] ${e.message}`);
