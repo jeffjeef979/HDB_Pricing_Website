@@ -34,10 +34,25 @@ export async function getSourceLastUpdated() {
   return j?.data?.lastUpdatedAt ?? null;
 }
 
-/** Minimal RFC 4180 CSV parser (handles quoted fields). */
-export function parseCsv(text) {
-  const rows = [];
+/**
+ * Minimal RFC 4180 CSV parser (handles quoted fields). Calls onRow with one
+ * object per data row instead of building every row in memory at once, so a
+ * refresh fits in a small (512 MB) server.
+ */
+export function eachCsvRow(text, onRow) {
+  let head = null;
   let row = [], field = '', q = false;
+  const emit = () => {
+    if (row.length > 1 || row[0] !== '') {
+      if (!head) head = row.map(h => h.trim());
+      else {
+        const o = {};
+        for (let k = 0; k < head.length; k++) o[head[k]] = row[k];
+        onRow(o);
+      }
+    }
+    row = [];
+  };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) {
@@ -49,16 +64,20 @@ export function parseCsv(text) {
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
       row.push(field); field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
+      emit();
     } else field += ch;
   }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), r[i]])));
+  if (field !== '' || row.length) { row.push(field); emit(); }
 }
 
-async function downloadCsv() {
+/** Parses a whole CSV into an array of row objects. */
+export function parseCsv(text) {
+  const rows = [];
+  eachCsvRow(text, r => rows.push(r));
+  return rows;
+}
+
+async function downloadCsv(onRow) {
   // initiate-download prepares a file; poll-download returns its URL.
   await getJson(`${OPEN_API}/${config.datasetId}/initiate-download`).catch(() => null);
   for (let i = 0; i < 20; i++) {
@@ -68,61 +87,74 @@ async function downloadCsv() {
       if (!/^https:\/\//.test(url)) throw new Error('Unexpected download URL');
       const res = await fetch(url, {signal: AbortSignal.timeout(300_000)});
       if (!res.ok) throw new Error(`CSV download failed: HTTP ${res.status}`);
-      return parseCsv(await res.text());
+      eachCsvRow(await res.text(), onRow);
+      return;
     }
     await sleep(3000);
   }
   throw new Error('data.gov.sg did not provide a download URL in time');
 }
 
-async function pageThroughDatastore(log) {
-  const records = [];
+async function pageThroughDatastore(log, onRow) {
+  let fetched = 0;
   const limit = 10000;
   for (let offset = 0; ; offset += limit) {
     const j = await getJson(`${CKAN_API}?resource_id=${encodeURIComponent(config.datasetId)}&limit=${limit}&offset=${offset}`);
     const batch = j?.result?.records ?? [];
-    records.push(...batch);
-    log(`  fetched ${records.length.toLocaleString()} of ${j?.result?.total ?? '?'} rows`);
+    for (const r of batch) onRow(r);
+    fetched += batch.length;
+    log(`  fetched ${fetched.toLocaleString()} of ${j?.result?.total ?? '?'} rows`);
     if (batch.length < limit) break;
     await sleep(1500);
   }
-  return records;
 }
 
 /**
- * Refreshes the local dataset. Returns {updated, rows, reason}.
- * @param {{force?: boolean, log?: (s: string) => void}} opts
+ * Refreshes the local dataset. Returns {updated, rows, reason, json}; json is
+ * the new dataset when updated, so a running server can swap it in without
+ * reading the file back.
+ * @param {{force?: boolean, log?: (s: string) => void, currentMeta?: object|null}} opts
+ *   currentMeta: meta of the dataset already in memory (the server passes it,
+ *   so the file isn't loaded a second time just to read its version).
  */
-export async function refreshData({force = false, log = console.log} = {}) {
-  const existing = await loadStore().catch(() => null);
+export async function refreshData({force = false, log = console.log, currentMeta} = {}) {
+  let meta = currentMeta;
+  let haveRows = 0;
+  if (meta === undefined) {
+    const existing = await loadStore().catch(() => null);
+    meta = existing?.meta ?? null;
+    haveRows = existing?.n ?? 0;
+  } else haveRows = meta?.rows ?? 0;
   const sourceLastUpdatedAt = await getSourceLastUpdated().catch(e => {
     log(`Could not read dataset metadata (${e.message}); will try to download anyway.`);
     return null;
   });
-  const have = existing && !existing.meta.isDemo ? existing.meta.sourceLastUpdatedAt : null;
+  const have = meta && !meta.isDemo ? meta.sourceLastUpdatedAt : null;
   if (!force && have && sourceLastUpdatedAt && have === sourceLastUpdatedAt) {
-    return {updated: false, rows: existing.n, reason: 'Already up to date'};
+    return {updated: false, rows: haveRows, reason: 'Already up to date'};
   }
   log('Downloading HDB resale prices from data.gov.sg ...');
-  let records;
+  let b = new StoreBuilder();
+  let skipped = 0;
+  const onRow = r => { if (!b.add(r)) skipped++; };
   try {
-    records = await downloadCsv();
+    await downloadCsv(onRow);
   } catch (e) {
     log(`Bulk download unavailable (${e.message}); paging through the API instead.`);
-    records = await pageThroughDatastore(log);
+    b = new StoreBuilder();
+    skipped = 0;
+    await pageThroughDatastore(log, onRow);
   }
-  const b = new StoreBuilder();
-  let skipped = 0;
-  for (const r of records) if (!b.add(r)) skipped++;
   if (b.size < 1000) throw new Error(`Only ${b.size} valid rows received; keeping the existing data.`);
-  await saveStore(b.build({
+  const json = b.build({
     isDemo: false,
     source: 'data.gov.sg',
     datasetId: config.datasetId,
     fetchedAt: new Date().toISOString(),
     sourceLastUpdatedAt,
     skipped,
-  }));
+  });
+  await saveStore(json);
   log(`Saved ${b.size.toLocaleString()} transactions (${skipped} skipped).`);
-  return {updated: true, rows: b.size, reason: 'Downloaded'};
+  return {updated: true, rows: b.size, reason: 'Downloaded', json};
 }

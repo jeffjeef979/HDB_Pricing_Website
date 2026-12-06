@@ -441,7 +441,7 @@ const SORTS = {
 export const TRANSACTION_SORTS = Object.keys(SORTS);
 
 /** Paged, sorted transactions for the table. */
-export function transactions(s, {town, ft, from, to, sort = 'month', dir = 'desc', page = 1, pageSize = 10}) {
+export function transactions(s, {town, ft, from, to, sort = 'month', dir = 'desc', page = 1, pageSize = 10, maxRows = 1000}) {
   [from, to] = clampRange(s, from, to);
   const ids = rows(s, {town, ft, from, to});
   const sign = dir === 'asc' ? 1 : -1;
@@ -451,7 +451,12 @@ export function transactions(s, {town, ft, from, to, sort = 'month', dir = 'desc
     const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
     return c !== 0 ? sign * c : s.m[b] - s.m[a];
   });
-  const pages = Math.max(1, Math.ceil(ids.length / pageSize));
+  // Only the first `maxRows` matches can be paged through, so the table can't
+  // be walked page by page to copy the whole dataset. Narrower filters (a
+  // town, a flat type, a shorter date range) reach any sale.
+  const browsable = Math.min(ids.length, maxRows);
+  const pages = Math.max(1, Math.ceil(browsable / pageSize));
   const p = Math.min(Math.max(1, page), pages);
-  return {total: ids.length, page: p, pages, pageSize, rows: ids.slice((p - 1) * pageSize, p * pageSize).map(i => sale(s, i))};
+  const end = Math.min(p * pageSize, browsable);
+  return {total: ids.length, browsable, isCapped: ids.length > maxRows, page: p, pages, pageSize, rows: ids.slice((p - 1) * pageSize, end).map(i => sale(s, i))};
 }

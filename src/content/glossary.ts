@@ -101,7 +101,7 @@ export const TOPICS: Topic[] = [
     short: 'Sales are grouped in 3-storey bands, like "07 to 09".',
     body: [
       'To protect privacy, HDB publishes the floor as a band of three storeys rather than the exact floor.',
-      'Higher floors usually command a premium for views, breeze and less noise. The Explore Prices page shows that premium for each block.',
+      'Higher floors usually command a premium for views, breeze and less noise. The Block search tab under Prices shows that premium for each block.',
     ],
   },
   {

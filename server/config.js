@@ -33,6 +33,16 @@ export const config = {
   // Google / Facebook return address and to decide on Secure cookies.
   publicUrl: (process.env.PUBLIC_URL || '').replace(/\/+$/, ''),
   usersDir: path.join(root, 'data', 'accounts'),
+  // ---- Anti-scraping (see server/protect.js) ----
+  dailyRequestsPerAccount: int('DAILY_REQUESTS_PER_ACCOUNT', 3000),
+  dailyRequestsPerVisitor: int('DAILY_REQUESTS_PER_VISITOR', 2000),
+  // Calls that return individual sales (transactions table, block pages, block search).
+  dailyRowRequestsPerAccount: int('DAILY_ROW_REQUESTS_PER_ACCOUNT', 400),
+  // The transactions table only pages through the first N matching sales.
+  maxBrowsableRows: int('MAX_BROWSABLE_ROWS', 1000),
+  // Rate-limit hits within an hour before an IP is banned, and for how long.
+  strikesBeforeBan: int('STRIKES_BEFORE_BAN', 30),
+  banHours: int('BAN_HOURS', 24),
   authRateLimitPer15Min: int('AUTH_RATE_LIMIT_PER_15_MIN', 20),
   google: {id: process.env.GOOGLE_CLIENT_ID || '', secret: process.env.GOOGLE_CLIENT_SECRET || ''},
   facebook: {id: process.env.FACEBOOK_APP_ID || '', secret: process.env.FACEBOOK_APP_SECRET || ''},

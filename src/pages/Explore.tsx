@@ -239,7 +239,7 @@ export default function ExplorePage() {
   if (blockId != null) return <BlockView id={blockId} />;
   return (
     <VStack gap={6}>
-      <PageHeader title="Explore Prices" description="Find any HDB block to see every resale there since 2017, how floor affects price, and what nearby blocks sold for." />
+      <PageHeader title="Block search" description="Find any HDB block to see every resale there since 2017, how floor affects price, and what nearby blocks sold for." />
       <FilterBar hasRange={false} />
       <Panel>
         <BlockSearch />

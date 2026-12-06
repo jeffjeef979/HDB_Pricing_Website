@@ -6,10 +6,86 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Link} from '@astryxdesign/core/Link';
 import {useState} from 'react';
+import * as stylex from '@stylexjs/stylex';
+import {UserAvatar, AVATARS, avatarSrc} from '../components/UserAvatar';
 import {useAuth, PROVIDER_LABEL} from '../auth';
 import {useApp} from '../state';
 import {PageHeader, Panel, Note} from '../components/common';
 import {FilterBar} from '../components/FilterBar';
+
+const styles = stylex.create({
+  grid: {display: 'flex', flexWrap: 'wrap', gap: 10},
+  choice: {
+    padding: 3,
+    borderRadius: '50%',
+    border: '2px solid transparent',
+    backgroundColor: 'transparent',
+    cursor: 'pointer',
+    lineHeight: 0,
+    transitionProperty: 'transform, border-color',
+    transitionDuration: '150ms',
+    ':hover': {transform: 'scale(1.06)'},
+    ':focus-visible': {outline: '2px solid var(--focus-outline-color, #2A6496)', outlineOffset: 2},
+  },
+  picked: {borderColor: 'var(--color-text-accent, #2A6496)'},
+  img: {width: 48, height: 48, borderRadius: '50%', display: 'block'},
+  initials: {width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center'},
+});
+
+/** Pick a profile picture from our set, or go back to initials. */
+function AvatarPicker() {
+  const {user, updateAvatar} = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!user) return null;
+  const choose = async (id: string | null) => {
+    if (id === user.avatar) return;
+    setBusy(id ?? 'none');
+    setError(null);
+    try {
+      await updateAvatar(id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t save. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <VStack gap={2}>
+      <Text weight="semibold">Profile picture</Text>
+      <div role="radiogroup" aria-label="Profile picture" {...stylex.props(styles.grid)}>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!user.avatar}
+          aria-label="Your initials"
+          title="Your initials"
+          disabled={busy != null}
+          onClick={() => choose(null)}
+          {...stylex.props(styles.choice, !user.avatar && styles.picked)}
+        >
+          <span {...stylex.props(styles.initials)}><UserAvatar name={user.name} size={48} /></span>
+        </button>
+        {AVATARS.map(a => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={user.avatar === a.id}
+            aria-label={a.label}
+            title={a.label}
+            disabled={busy != null}
+            onClick={() => choose(a.id)}
+            {...stylex.props(styles.choice, user.avatar === a.id && styles.picked)}
+          >
+            <img src={avatarSrc(a.id)} alt="" {...stylex.props(styles.img)} />
+          </button>
+        ))}
+      </div>
+      {error && <Banner status="error" title={error} />}
+    </VStack>
+  );
+}
 
 function AccountPanel() {
   const {user, signOut, updateName, deleteAccount} = useAuth();
@@ -32,10 +108,16 @@ function AccountPanel() {
   };
   return (
     <VStack gap={4}>
-      <Heading level={2} accessibilityLevel={2}>Account</Heading>
-      <Text color="secondary">Signed in as {user.email} with {PROVIDER_LABEL[user.provider]}.</Text>
+      <HStack gap={3} vAlign="center">
+        <UserAvatar name={user.name} avatar={user.avatar} size={64} />
+        <VStack gap={1}>
+          <Heading level={2} accessibilityLevel={2}>{user.name}</Heading>
+          <Text color="secondary">Signed in as {user.email} with {PROVIDER_LABEL[user.provider]}.</Text>
+        </VStack>
+      </HStack>
+      <AvatarPicker />
       <HStack gap={2} vAlign="end" wrap="wrap">
-        <TextInput label="Your name" description="Used to greet you on the overview." value={name} onChange={v => { setName(v.slice(0, 60)); setStatus(undefined); }} autoComplete="name" status={status} onEnter={save} width={320} />
+        <TextInput label="Your name" description="Used to greet you on the Prices overview." value={name} onChange={v => { setName(v.slice(0, 60)); setStatus(undefined); }} autoComplete="name" status={status} onEnter={save} width={320} />
         <Button label="Save name" isLoading={isSaving} isDisabled={!name.trim() || name.trim() === user.name} onClick={save} />
       </HStack>
       <HStack gap={2} wrap="wrap">
@@ -63,7 +145,7 @@ export default function SettingsPage() {
   const {meta, saved, toggleSaved} = useApp();
   return (
     <VStack gap={6}>
-      <PageHeader title="Settings" description="Your account, default filters and data." />
+      <PageHeader title="Your profile" description="Your picture, name, default filters and account." />
       <Panel order={0}>
         <AccountPanel />
       </Panel>

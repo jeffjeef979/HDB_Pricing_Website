@@ -47,7 +47,9 @@ export function apiUrl(path: string, params: Record<string, string | number | un
 }
 
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, {signal, credentials: 'same-origin', headers: {Accept: 'application/json'}});
+  // X-Requested-With is required by the server (server/protect.js): the data
+  // API only answers this site's own pages.
+  const res = await fetch(url, {signal, credentials: 'same-origin', headers: {Accept: 'application/json', 'X-Requested-With': 'HDBInsights'}});
   const body = await res.json().catch(() => ({}));
   if (res.status === 401) window.dispatchEvent(new Event('hdb:signed-out'));
   if (!res.ok) throw new Error(body?.error ?? `Request failed (${res.status})`);
@@ -113,7 +115,7 @@ export type TownDetail = Stats & {
   isPreview?: boolean;
 };
 export type SaleRow = Sale & {blockId: number};
-export type TransactionsPage = {total: number; page: number; pages: number; pageSize: number; rows: SaleRow[]};
+export type TransactionsPage = {total: number; browsable?: number; isCapped?: boolean; page: number; pages: number; pageSize: number; rows: SaleRow[]};
 export const monthLong = (ym: string) => {
   const [y, m] = ym.split('-').map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString('en-SG', {month: 'long', year: 'numeric'});

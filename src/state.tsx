@@ -1,5 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
-import {useApi, type Meta} from './api';
+import {useApi, titleCase, type Meta} from './api';
 import {useAuth} from './auth';
 
 export type Route =
@@ -11,12 +11,14 @@ export const PUBLIC_ROUTES: Route[] = ['login', 'signup', 'forgot'];
 export const LEGAL_ROUTES: Route[] = ['terms', 'privacy'];
 const ALL: Route[] = ['overview', 'trends', 'transactions', 'explore', 'compare', 'saved', 'settings', 'lease', 'guide', 'login', 'signup', 'forgot', 'terms', 'privacy'];
 
-/** Top tabs on the dashboard. */
-export const DASH_TABS: {id: Route; label: string}[] = [
-  {id: 'overview', label: 'Overview'},
-  {id: 'trends', label: 'Market Trends'},
-  {id: 'transactions', label: 'Transactions'},
+/** The Prices section: one place for every price view, shown as sub-tabs. */
+export const PRICE_TABS: {id: Route; label: string; short: string}[] = [
+  {id: 'overview', label: 'Overview', short: 'Overview'},
+  {id: 'trends', label: 'Trends', short: 'Trends'},
+  {id: 'transactions', label: 'Transactions', short: 'Sales'},
+  {id: 'explore', label: 'Block search', short: 'Blocks'},
 ];
+export const isPriceRoute = (r: Route) => PRICE_TABS.some(t => t.id === r);
 
 export type RangeId = '12m' | '3y' | '5y' | 'all';
 export const RANGES: {id: RangeId; label: string; short: string; months: number | null}[] = [
@@ -52,7 +54,24 @@ type Ctx = {
 
 const AppContext = createContext<Ctx | null>(null);
 
+/** Clean (non-hash) URLs that search engines index: /terms, /privacy, /town/<slug>. */
+function routeFromPath(): Route | null {
+  const p = window.location.pathname.replace(/\/+$/, '');
+  return p === '/terms' ? 'terms' : p === '/privacy' ? 'privacy' : null;
+}
+export const townSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const ROUTE_TITLE: Record<Route, string> = {
+  overview: 'HDB Resale Prices Singapore', trends: 'Price Trends', transactions: 'Transactions', explore: 'Block Search',
+  compare: 'Compare Towns', saved: 'Saved Homes', settings: 'Your Profile', lease: 'Lease & Value', guide: 'Flat Guide',
+  login: 'Sign in', signup: 'Create a free account', forgot: 'Reset password', terms: 'Terms of Use', privacy: 'Privacy Policy',
+};
+
 function parseHash(): {route: Route; blockId: number | null; next: string | null} {
+  if (!window.location.hash.replace(/^#\/?/, '')) {
+    const r = routeFromPath();
+    if (r) return {route: r, blockId: null, next: null};
+  }
   const [path, query = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
   const [r = '', id] = path.split('/');
   const route = (ALL as string[]).includes(r) ? (r as Route) : 'overview';
@@ -114,6 +133,19 @@ export function AppProvider({children}: {children: ReactNode}) {
       setSaved([]);
     }
   }, [savedKey]);
+
+  // /town/<slug> pages (linked from search results) open on that town.
+  useEffect(() => {
+    const m = /^\/town\/([a-z0-9-]+)\/?$/.exec(window.location.pathname);
+    const name = m && meta?.towns.find(t => townSlug(t) === m[1]);
+    if (name) setTownState(name);
+  }, [meta]);
+
+  // Page title for the browser tab, history and bookmarks.
+  useEffect(() => {
+    const base = loc.route === 'overview' && town ? `${titleCase(town)} HDB Resale Prices` : ROUTE_TITLE[loc.route];
+    document.title = `${base} | HDB Price Insights`;
+  }, [loc.route, town]);
 
   // Drop saved picks the data no longer has.
   useEffect(() => {

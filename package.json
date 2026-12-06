@@ -7,7 +7,7 @@
     "dev:web": "vite",
     "server": "node server/index.js",
     "build": "tsc --noEmit -p . && vite build",
-    "start": "node server/index.js",
+    "start": "node --max-old-space-size=400 server/index.js",
     "preview": "vite preview",
     "data:refresh": "node server/refresh.js",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"

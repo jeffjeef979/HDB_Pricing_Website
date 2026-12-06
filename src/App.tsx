@@ -8,7 +8,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Button} from '@astryxdesign/core/Button';
 import {DropdownMenu} from '@astryxdesign/core/DropdownMenu';
-import {Avatar} from '@astryxdesign/core/Avatar';
+import {UserAvatar} from './components/UserAvatar';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Text} from '@astryxdesign/core/Text';
@@ -16,15 +16,15 @@ import {Link} from '@astryxdesign/core/Link';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Icon} from '@astryxdesign/core/Icon';
 import {
-  Squares2X2Icon, MagnifyingGlassIcon, ScaleIcon, BookmarkIcon, Cog6ToothIcon, ClockIcon, BookOpenIcon, ArrowPathIcon,
+  ChartBarIcon, ScaleIcon, BookmarkIcon, ClockIcon, BookOpenIcon,
 } from '@heroicons/react/24/outline';
 import {
-  Squares2X2Icon as Squares2X2Solid, MagnifyingGlassIcon as MagnifyingGlassSolid, ScaleIcon as ScaleSolid,
-  BookmarkIcon as BookmarkSolid, Cog6ToothIcon as Cog6ToothSolid, ClockIcon as ClockSolid, BookOpenIcon as BookOpenSolid,
+  ChartBarIcon as ChartBarSolid, ScaleIcon as ScaleSolid,
+  BookmarkIcon as BookmarkSolid, ClockIcon as ClockSolid, BookOpenIcon as BookOpenSolid,
 } from '@heroicons/react/24/solid';
 import {AuthProvider, useAuth, PROVIDER_LABEL} from './auth';
 import {Spinner} from '@astryxdesign/core/Spinner';
-import {AppProvider, DASH_TABS, PUBLIC_ROUTES, LEGAL_ROUTES, RANGES, useApp, type RangeId, type Route} from './state';
+import {AppProvider, PRICE_TABS, isPriceRoute, PUBLIC_ROUTES, LEGAL_ROUTES, RANGES, useApp, type RangeId, type Route} from './state';
 import {titleCase} from './api';
 import {Note, NextStep, useIsCompact} from './components/common';
 import {FilterBar} from './components/FilterBar';
@@ -69,6 +69,7 @@ const styles = stylex.create({
   },
 });
 
+/** Price pages that share the greeting and filters at the top. */
 const isDash = (r: Route) => r === 'overview' || r === 'trends' || r === 'transactions';
 
 function Footer() {
@@ -96,14 +97,14 @@ function Footer() {
         Estimates, forecasts and insights on this site come from simple models of the data shown, not valuations or financial advice. Planning area boundaries: URA Master Plan 2014, data.gov.sg, under the Singapore Open Data Licence.
       </Text>
       <Text type="supporting" color="secondary">
-        <Link href="#/terms" type="supporting">Terms of Use</Link> · <Link href="#/privacy" type="supporting">Privacy Policy</Link>
+        <Link href="/terms" type="supporting">Terms of Use</Link> · <Link href="/privacy" type="supporting">Privacy Policy</Link>
       </Text>
     </VStack>
   );
 }
 
 const NEXT: Partial<Record<Route, {href: string; title: string; description: string}>> = {
-  explore: {href: '#/lease', title: 'See how lease affects price', description: 'Slide through the years left on a lease and watch the price change.'},
+  explore: {href: '#/lease', title: 'See how lease affects price', description: 'Tap a lease band and see what flats with that many years left sell for.'},
   lease: {href: '#/guide', title: 'Learn the flat types and models', description: 'What a 4-room, a Maisonette or a DBSS flat actually is.'},
   guide: {href: '#/compare', title: 'Compare towns side by side', description: 'Rank every town and put two or three next to each other.'},
   compare: {href: '#/trends', title: 'See where prices may head', description: 'Long-run trend, sales by year, and a 12-month estimate.'},
@@ -127,15 +128,8 @@ function PageBody({route}: {route: Route}) {
 
 function DashHeader() {
   const {user} = useAuth();
-  const {route} = useApp();
-  const isPhone = useIsCompact(767);
   return (
     <VStack gap={4}>
-      {isPhone && (
-        <SegmentedControl label="Dashboard view" value={route} onChange={v => (window.location.hash = `#/${v}`)} size="sm">
-          {DASH_TABS.map(t => <SegmentedControlItem key={t.id} value={t.id} label={t.id === 'trends' ? 'Trends' : t.label} />)}
-        </SegmentedControl>
-      )}
       <VStack gap={1}>
         <Text color="secondary">Hello, {user?.name.split(' ')[0]}</Text>
         <Text as="h1" type="display-2" weight="semibold">Your HDB Market Overview</Text>
@@ -146,12 +140,21 @@ function DashHeader() {
   );
 }
 
-const NAV: {id: Route; label: string; icon: typeof Squares2X2Icon; solid: typeof Squares2X2Icon}[] = [
-  {id: 'overview', label: 'Overview', icon: Squares2X2Icon, solid: Squares2X2Solid},
-  {id: 'explore', label: 'Explore Prices', icon: MagnifyingGlassIcon, solid: MagnifyingGlassSolid},
+/** On phones: the Prices sub-tabs, as a segmented control under the top bar. */
+function PriceTabs() {
+  const {route} = useApp();
+  return (
+    <SegmentedControl label="Prices view" value={route} onChange={v => (window.location.hash = `#/${v}`)} size="sm">
+      {PRICE_TABS.map(t => <SegmentedControlItem key={t.id} value={t.id} label={t.short} />)}
+    </SegmentedControl>
+  );
+}
+
+// Overview, Trends, Transactions and Block search all live under "Prices".
+const NAV: {id: Route; label: string; icon: typeof ChartBarIcon; solid: typeof ChartBarIcon}[] = [
+  {id: 'overview', label: 'Prices', icon: ChartBarIcon, solid: ChartBarSolid},
   {id: 'compare', label: 'Compare Towns', icon: ScaleIcon, solid: ScaleSolid},
   {id: 'saved', label: 'Saved Homes', icon: BookmarkIcon, solid: BookmarkSolid},
-  {id: 'settings', label: 'Settings', icon: Cog6ToothIcon, solid: Cog6ToothSolid},
 ];
 const LEARN: typeof NAV = [
   {id: 'lease', label: 'Lease & Value', icon: ClockIcon, solid: ClockSolid},
@@ -167,18 +170,18 @@ function AccountMenu() {
       alignment="end"
       menuWidth={240}
       renderTrigger={props => (
-        <Button {...props} label={`Account menu for ${user.name}`} isIconOnly variant="ghost" icon={<Avatar name={user.name} size="sm" />} />
+        <Button {...props} label={`Account menu for ${user.name}`} isIconOnly variant="ghost" icon={<UserAvatar name={user.name} avatar={user.avatar} size="sm" />} />
       )}
       header={
         <VStack gap={1} padding={3}>
-          <Text weight="semibold">{user.name}</Text>
+          <HStack gap={2} vAlign="center"><UserAvatar name={user.name} avatar={user.avatar} size={40} /><Text weight="semibold">{user.name}</Text></HStack>
           <Text type="supporting" color="secondary">{user.email}</Text>
           <Text type="supporting" color="secondary">Signed in with {PROVIDER_LABEL[user.provider]}</Text>
         </VStack>
       }
       items={[
+        {label: 'Profile and settings', href: '#/settings'},
         {label: 'Saved homes', href: '#/saved'},
-        {label: 'Settings', href: '#/settings'},
         {type: 'divider'},
         {label: 'Sign out', onClick: signOut, variant: 'destructive'},
       ]}
@@ -208,10 +211,11 @@ function useSidebar() {
 
 function Shell() {
   const {route, meta, metaError, blockId, saved} = useApp();
+  const {user} = useAuth();
   const sidebar = useSidebar();
   const isPhone = useIsCompact(767);
   const navItem = (n: (typeof NAV)[number]) => {
-    const isSel = n.id === route || (n.id === 'overview' && isDash(route));
+    const isSel = n.id === route || (n.id === 'overview' && isPriceRoute(route));
     return (
       <SideNavItem
         key={n.id}
@@ -243,12 +247,22 @@ function Shell() {
         >
           <SideNavSection title="Menu" isHeaderHidden>{NAV.map(navItem)}</SideNavSection>
           <SideNavSection title="Learn">{LEARN.map(navItem)}</SideNavSection>
+          {user && (
+            <SideNavSection title="Profile and settings">
+              <SideNavItem
+                label={user.name}
+                href="#/settings"
+                icon={<UserAvatar name={user.name} avatar={user.avatar} size={24} />}
+                isSelected={route === 'settings'}
+              />
+            </SideNavSection>
+          )}
         </SideNav>
       }
       topNav={
         <TopNav
-          label="Dashboard tabs"
-          startContent={<>{!isPhone && <SideNavCollapseButton collapsible={sidebar} label={sidebar.buttonLabel} />}{DASH_TABS.map(t => <TopNavItem key={t.id} label={t.label} href={`#/${t.id}`} isSelected={route === t.id} />)}</>}
+          label="Prices tabs"
+          startContent={<>{!isPhone && <SideNavCollapseButton collapsible={sidebar} label={sidebar.buttonLabel} />}{!isPhone && isPriceRoute(route) && PRICE_TABS.map(t => <TopNavItem key={t.id} label={t.label} href={`#/${t.id}`} isSelected={route === t.id} />)}</>}
           endContent={<AccountMenu />}
         />
       }>
@@ -260,6 +274,7 @@ function Shell() {
           </Note>
         )}
         <VStack gap={6} key={`${route}-${blockId ?? ''}`}>
+          {isPhone && isPriceRoute(route) && <PriceTabs />}
           {isDash(route) && <DashHeader />}
           <PageBody route={route} />
           {next && (route !== 'explore' || blockId != null) && <NextStep order={6} href={next.href} eyebrow="Next" title={next.title} description={next.description} />}
